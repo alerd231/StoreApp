@@ -1,0 +1,94 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Age ratings suitable for kids content
+enum AgeRating {
+  EVERYONE
+  THREE_PLUS
+  SIX_PLUS
+  NINE_PLUS
+  TWELVE_PLUS
+}
+
+model App {
+  id             String       @id @default(cuid())
+  slug           String       @unique
+  name           String
+  subtitle       String?
+  description    String
+  developerName  String
+  iconUrl        String
+  bannerUrl      String?
+  screenshots    Json?
+  isFree         Boolean      @default(true)
+  priceCents     Int          @default(0)
+  averageRating  Float        @default(0)
+  ratingsCount   Int          @default(0)
+  downloads      Int          @default(0)
+  ageRating      AgeRating    @default(EVERYONE)
+  contentWarnings Json?
+  languages      Json? // e.g., ["en", "es"] ISO 639-1 codes
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  // Relations
+  categories     AppCategory[]
+  reviews        Review[]
+}
+
+model Category {
+  id        String        @id @default(cuid())
+  slug      String        @unique
+  name      String
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  // Relations
+  apps      AppCategory[]
+}
+
+// Many-to-many join between App and Category
+model AppCategory {
+  appId     String
+  categoryId String
+
+  app       App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+  category  Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([appId, categoryId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  appId     String
+  userName  String
+  rating    Int
+  title     String?
+  body      String?
+  isApproved Boolean  @default(true)
+  isReported Boolean  @default(false)
+  createdAt DateTime  @default(now())
+
+  app       App      @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@index([appId])
+}
+
+// Single-row parental control settings (optional). Use application logic to ensure at most one.
+model ParentalControl {
+  id         String   @id @default(cuid())
+  pinHash    String   // Store a hashed PIN, never plain text
+  minAge     Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
